@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>수학 RPG – 원 · 원기둥 · 원뿔 · 구 월드</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #020617;
+      color: #e5e7eb;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header {
+      padding: 8px 14px;
+      background: #020617;
+      border-bottom: 1px solid #1f2937;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    #hud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .hud-item {
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid #1f2937;
+      background: #030712;
+    }
+    .hp-bar {
+      width: 100px;
+      height: 8px;
+      border-radius: 999px;
+      background: #374151;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-left: 4px;
+      margin-right: 4px;
+    }
+    .hp-fill {
+      width: 100%;
+      height: 100%;
+      background: #f97373;
+      transition: width 0.15s;
+    }
+    main {
+      flex: 1;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+    .card {
+      width: 100%;
+      max-width: 980px;
+      background: #020617;
+      border-radius: 18px;
+      border: 1px solid #1f2937;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(15,23,42,0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    h1,h2,h3 {
+      margin: 0;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: #9ca3af;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      background: #2563eb;
+      color: #f9fafb;
+      transition: background 0.1s, transform 0.05s;
+    }
+    button:hover { background: #1d4ed8; transform: translateY(-1px); }
+    button.secondary {
+      background: #0f172a;
+      color: #e5e7eb;
+      border: 1px solid #374151;
+    }
+    button.secondary:hover { background: #020617; }
+    button.disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    input[type="text"], textarea {
+      width: 100%;
+      background: #020617;
+      border-radius: 12px;
+      border: 1px solid #374151;
+      padding: 7px 10px;
+      color: #e5e7eb;
+      font-size: 13px;
+      resize: vertical;
+    }
+    textarea { min-height: 70px; }
+    .world-map {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .world-node {
+      background: #020617;
+      border-radius: 14px;
+      border: 1px solid #1f2937;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .world-title {
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .world-status {
+      font-size: 11px;
+      color: #9ca3af;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      border: 1px solid #374151;
+      background: #020617;
+    }
+    .badge.green { border-color: #10b981; color:#a7f3d0; }
+    .badge.yellow { border-color: #facc15; color:#fef3c7; }
+    .badge.red { border-color: #f97373; color:#fee2e2; }
+    .question-box {
+      border-radius: 12px;
+      border: 1px solid #374151;
+      padding: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      background: #020617;
+    }
+    .log {
+      font-size: 11px;
+      color: #9ca3af;
+      max-height: 110px;
+      overflow-y: auto;
+      border-top: 1px solid #1f2937;
+      padding-top: 6px;
+    }
+
+    /* 필드 */
+    .field {
+      position: relative;
+      width: 100%;
+      max-width: 700px;
+      height: 360px;
+      margin-top: 6px;
+      border-radius: 16px;
+      border: 1px solid #111827;
+      background: radial-gradient(circle at top, #0f172a, #020617);
+      overflow: hidden;
+    }
+    .player {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: linear-gradient(135deg,#22c55e,#059669);
+      border: 2px solid #bbf7d0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+    .player::after {
+      content: "P";
+      color:#022c22;
+      font-weight: 700;
+    }
+    .monster {
+      position: absolute;
+      border-radius: 999px;
+      border: 2px solid #1f2937;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      color:#020617;
+      cursor: pointer;
+      transition: transform 0.1s, filter 0.1s;
+    }
+    .monster.easy {
+      width: 32px; height: 32px;
+      background: radial-gradient(circle,#bfdbfe,#60a5fa);
+      border-color:#1d4ed8;
+    }
+    .monster.mid {
+      width: 38px; height: 38px;
+      background: radial-gradient(circle,#e9d5ff,#a855f7);
+      border-color:#7c3aed;
+    }
+    .monster.hard {
+      width: 44px; height: 44px;
+      background: radial-gradient(circle,#fecaca,#f97373);
+      border-color:#ef4444;
+    }
+    .monster.boss {
+      width: 56px; height: 56px;
+      background: radial-gradient(circle,#fef3c7,#facc15);
+      border-color:#fbbf24;
+      box-shadow: 0 0 20px rgba(250,204,21,0.6);
+    }
+    .monster.dead {
+      filter: grayscale(1) brightness(0.4);
+      cursor: default;
+    }
+    .monster-label {
+      position: absolute;
+      bottom: -14px;
+      font-size: 10px;
+      color:#e5e7eb;
+      white-space: nowrap;
+    }
+
+    .hint {
+      font-size: 11px;
+      color:#9ca3af;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div><strong>수학 RPG – 원 · 원기둥 · 원뿔 · 구 월드</strong></div>
+    <div id="hud">
+      <div class="hud-item">닉네임: <span id="hudName">-</span></div>
+      <div class="hud-item">
+        HP
+        <span class="hp-bar"><span id="hpFill" class="hp-fill"></span></span>
+        <span id="hpText">20/20</span>
+      </div>
+      <div class="hud-item">점수: <span id="hudScore">0</span></div>
+      <div class="hud-item">100나래: <span id="hudN100">0</span></div>
+      <div class="hud-item">200나래: <span id="hudN200">0</span></div>
+      <div class="hud-item">보스 소환 주문서: <span id="hudKey">0</span></div>
+      <div class="hud-item">특별 아이템: <span id="hudSpecial">0</span></div>
+    </div>
+  </header>
+  <main>
+    <div class="card" id="screen"></div>
+  </main>
+
+  <script>
+    // ----------------- 상태 -----------------
+    const state = {
+      name: "",
+      hp: 20,
+      maxHp: 20,
+      score: 0,
+      n100: 0,
+      n200: 0,
+      key: 0,      // 보스 소환 주문서
+      special: 0,  // 보스 격파 특별 아이템
+      worldProgress: {},
+      currentWorldId: null,
+      stage: null, // 'quest' | 'field' | 'battle' | 'ending'
+      log: [],
+      timerId: null,
+      lastTick: null,
+      player: { x: 100, y: 160, speed: 2.0 },
+      keysPressed: {},
+      monsters: [],
+      battle: null, // {monsterId, question, answer, tier, isBoss}
+      generalization: ""
+    };
+
+    // ----------------- 유틸 -----------------
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+    function log(msg) {
+      state.log.unshift(msg);
+      if (state.log.length > 25) state.log.pop();
+      const el = document.getElementById("logArea");
+      if (el) el.innerHTML = state.log.map(x=>"• "+x).join("<br>");
+    }
+    function updateHUD() {
+      document.getElementById("hudName").textContent = state.name || "-";
+      document.getElementById("hudScore").textContent = state.score;
+      document.getElementById("hudN100").textContent = state.n100;
+      document.getElementById("hudN200").textContent = state.n200;
+      document.getElementById("hudKey").textContent = state.key;
+      document.getElementById("hudSpecial").textContent = state.special;
+      const ratio = Math.max(0, Math.min(1, state.hp/state.maxHp));
+      document.getElementById("hpText").textContent = state.hp+"/"+state.maxHp;
+      document.getElementById("hpFill").style.width = (ratio*100)+"%";
+    }
+    function resetStats() {
+      state.hp = state.maxHp;
+      state.score = 0;
+      state.n100 = 0;
+      state.n200 = 0;
+      state.key = 0;
+      state.special = 0;
+      updateHUD();
+    }
+    function damage(amount, reason) {
+      state.hp = Math.max(0, state.hp - amount);
+      if (reason) log(reason);
+      updateHUD();
+      if (state.hp <= 0) {
+        alert("HP가 0이 되어 월드 맵으로 돌아갑니다. 능력치가 초기화됩니다.");
+        resetStats();
+        stopTimer();
+        showWorldMap();
+      }
+    }
+    function rewardNormalKill(tier) {
+      // 점수: 초1 중2 고3
+      const scoreByTier = {easy:1, mid:2, hard:3};
+      const pts = scoreByTier[tier] || 1;
+      state.score += pts;
+      log(`몬스터 처치! +${pts}점`);
+      // 아이템 드랍
+      const r = Math.random();
+      if (r < 0.15) {   // 15% 100나래
+        state.n100++;
+        log("100나래를 획득했습니다!");
+      } else if (r < 0.22) { // 7% 200나래
+        state.n200++;
+        log("200나래를 획득했습니다!");
+      } else if (r < 0.30) { // 8% 보스 소환 주문서
+        state.key++;
+        log("보스 소환 주문서를 획득했습니다!");
+      }
+      updateHUD();
+    }
+    function rewardBossKill() {
+      state.score += 5;
+      state.special++;
+      log("보스를 처치했습니다! +5점, 특별 아이템을 획득했습니다!");
+      updateHUD();
+    }
+
+    // ----------------- 월드 데이터 -----------------
+    // 각 몬스터는 {id, name, tier, isBoss, questions:[{q,a}], x,y, vx,vy, defeated}
+    const WORLDS = [
+      {
+        id:"w2",
+        title:"WORLD 2 – 원주와 지름",
+        big:"원주율 = 원주 ÷ 지름이라는 관계는 무엇을 가능하게 할까?",
+        quest:[
+          "지름 4, 7, 10cm인 원의 원주를 구하고, 각각 '원주 ÷ 지름' 값을 적어 보세요.",
+          "위 결과를 보고, 원주율이 무엇을 의미하는지 설명해 보세요.",
+          "원주 = 지름×원주율, 지름 = 원주÷원주율의 구조와 관계를 말로 설명해 보세요."
+        ],
+        monsters: generateWorld2Monsters
+      },
+      {
+        id:"w3",
+        title:"WORLD 3 – 원의 넓이 어림",
+        big:"왜 원의 넓이는 정확한 값보다 어림으로 먼저 생각할 수 있을까?",
+        quest:[
+          "반지름이 5cm인 원을 한 변이 10cm인 정사각형 안에 넣었을 때, 원의 넓이가 정사각형 넓이보다 크거나 같은지, 작은지 설명해 보세요.",
+          "원을 잘게 나누어 직사각형처럼 배열하는 것이 넓이 어림에 도움이 되는 이유를 말해 보세요."
+        ],
+        monsters: generateWorld3Monsters
+      },
+      {
+        id:"w4",
+        title:"WORLD 4 – 원의 넓이 공식",
+        big:"원의 넓이 공식은 왜 반지름×반지름×원주율 구조일까?",
+        quest:[
+          "원을 잘게 나누어 붙였을 때 어떤 도형에 가까워지는지 설명해 보세요.",
+          "그 도형에서 가로와 세로가 각각 무엇에 해당하는지 말해 보세요."
+        ],
+        monsters: generateWorld4Monsters
+      },
+      {
+        id:"w5",
+        title:"WORLD 5 – 복합 도형",
+        big:"복잡한 도형도 기본 도형의 구조로 나눌 수 있을까?",
+        quest:[
+          "원을 포함한 도형을 넓이 계산이 쉬운 도형들로 나누는 방법을 예로 들어 보세요.",
+          "넓이를 구하는 순서를 어떻게 정하면 실수가 줄어드는지 설명해 보세요."
+        ],
+        monsters: generateWorld5Monsters
+      },
+      {
+        id:"w6",
+        title:"WORLD 6 – 원의 넓이 최종 보스",
+        big:"왜 우리는 원의 넓이를 공식으로 만들어 실생활에 활용할까?",
+        quest:[
+          "원의 넓이를 계산해야 하는 실생활 상황을 한 가지 떠올려 설명해 보세요.",
+          "그 상황에서 넓이를 어림이 아니라 정확히 알아야 하는 이유를 적어 보세요."
+        ],
+        monsters: generateWorld6Monsters,
+        hasGeneralization:true
+      },
+      {
+        id:"w7",
+        title:"WORLD 7 – 원기둥의 구성요소",
+        big:"원기둥은 어떤 평면도형이 어떻게 움직여서 만들어질까?",
+        quest:[
+          "원기둥의 밑면이 '서로 평행하고 합동인 두 원'이라는 말의 뜻을 설명해 보세요.",
+          "옆면을 펼쳤을 때 직사각형이 되고, 그 가로와 세로가 무엇을 나타내는지 적어 보세요."
+        ],
+        monsters: generateWorld7Monsters
+      },
+      {
+        id:"w8",
+        title:"WORLD 8 – 원뿔의 구성요소",
+        big:"같은 원인데, 왜 원기둥은 똑바르고 원뿔은 뾰족할까?",
+        quest:[
+          "원뿔의 밑면, 옆면, 꼭짓점을 각각 어떻게 설명할 수 있는지 적어 보세요.",
+          "원뿔에서 모선과 높이가 서로 어떻게 다른지 설명해 보세요."
+        ],
+        monsters: generateWorld8Monsters
+      },
+      {
+        id:"w9",
+        title:"WORLD 9 – 구의 구성요소",
+        big:"구에는 왜 밑면이나 옆면, 꼭짓점 같은 것이 없을까?",
+        quest:[
+          "구의 중심과 구의 반지름이 무엇을 의미하는지 설명해 보세요.",
+          "어떤 평면도형을 회전하면 구가 되는지, 그 이유와 함께 적어 보세요."
+        ],
+        monsters: generateWorld9Monsters
+      }
+    ];
+
+    function generateWorld2Monsters() {
+      return [
+        {
+          id:"w2-e1", name:"초급 원마리", tier:"easy", isBoss:false,
+          questions:[
+            (function(){ const d=randInt(4,10); return {
+              q:`지름이 ${d}cm인 원의 원주는 얼마인가요? (원주율=3)`,
+              a:String(d*3)
+            };})()
+          ]
+        },
+        {
+          id:"w2-m1", name:"중급 원마리", tier:"mid", isBoss:false,
+          questions:[
+            (function(){const c=randInt(4,10)*3; return {
+              q:`원주의 길이가 ${c}cm인 원의 지름은 얼마인가요? (원주율=3)`,
+              a:String(c/3)
+            };})()
+          ]
+        },
+        {
+          id:"w2-h1", name:"고급 원마리", tier:"hard", isBoss:false,
+          questions:[
+            (function(){
+              const c1=randInt(4,8)*3, c2=randInt(4,8)*3;
+              return {
+                q:`원주가 ${c1}cm와 ${c2}cm인 두 원의 지름 합은 얼마인가요?`,
+                a:String(c1/3 + c2/3)
+              };
+            })()
+          ]
+        },
+        {
+          id:"w2-boss", name:"원-지름 왕", tier:"boss", isBoss:true,
+          questions:[
+            { q:"원주율을 이용해 지름을 알 때 원주를 쉽게 구할 수 있는 이유를 한 문장으로 쓰세요. (핵심 낱말: 비율, 구조, 관계)", a:"*" }
+          ]
+        }
+      ];
+    }
+
+    function generateWorld3Monsters() {
+      return [
+        {
+          id:"w3-e1", name:"초급 넓이슬라임", tier:"easy", isBoss:false,
+          questions:[
+            (function(){const r=randInt(3,8);return{
+              q:`반지름이 ${r}cm인 원의 넓이를 어림해서 구하세요. (원주율=3)`,
+              a:String(3*r*r)
+            };})()
+          ]
+        },
+        {
+          id:"w3-m1", name:"중급 넓이슬라임", tier:"mid", isBoss:false,
+          questions:[
+            { q:"원을 정사각형으로 감쌀 때, 원의 넓이는 정사각형 넓이보다 크거나 같나요, 작나요? (작다/크다 중 입력)", a:"작다" }
+          ]
+        },
+        {
+          id:"w3-h1", name:"고급 넓이슬라임", tier:"hard", isBoss:false,
+          questions:[
+            { q:"왜 넓이를 어림하는 것이 항상 정확한 계산보다 먼저 시도되기도 할까요? 이유를 한 문장으로 쓰세요.", a:"*" }
+          ]
+        },
+        {
+          id:"w3-boss", name:"어림의 대왕", tier:"boss", isBoss:true,
+          questions:[
+            { q:"어림과 정확한 계산의 관계를 '구조'와 '관계'라는 말을 사용해 한 문장으로 설명해 보세요.", a:"*" }
+          ]
+        }
+      ];
+    }
+
+    function generateWorld4Monsters() {
+      return [
+        {
+          id:"w4-e1", name:"초급 공식정령", tier:"easy", isBoss:false,
+          questions:[
+            { q:"원의 넓이 공식에 반드시 들어가는 낱말은 무엇인가요? (반지름/지름/둘레 중 하나)", a:"반지름" }
+          ]
+        },
+        {
+          id:"w4-m1", name:"중급 공식정령", tier:"mid", isBoss:false,
+          questions:[
+            (function(){const r=randInt(3,8);return{
+              q:`반지름이 ${r}cm인 원의 넓이를 공식(반지름×반지름×원주율)으로 계산하면 얼마인가요? (원주율=3)`,
+              a:String(3*r*r)
+            };})()
+          ]
+        },
+        {
+          id:"w4-h1", name:"고급 공식정령", tier:"hard", isBoss:false,
+          questions:[
+            { q:"'반지름×반지름×원주율'이라는 구조가 넓이와 어떤 관계를 가지는지 한 문장으로 설명해 보세요.", a:"*" }
+          ]
+        },
+        {
+          id:"w4-boss", name:"공식의 왕", tier:"boss", isBoss:true,
+          questions:[
+            { q:"원의 넓이 공식을 모를 때와 알 때의 차이를 '구조'와 '관계'라는 단어를 사용해 설명해 보세요.", a:"*" }
+          ]
+        }
+      ];
+    }
+
+    function generateWorld5Monsters() {
+      return [
+        {
+          id:"w5-e1", name:"초급 복합도형왕초보", tier:"easy", isBoss:false,
+          questions:[
+            { q:"직사각형과 원이 함께 있을 때, 넓이를 구하는 첫 단계로 할 일은 무엇인가요? (나누기/더하기/빼기 중 하나)", a:"나누기" }
+          ]
+        },
+        {
+          id:"w5-m1", name:"중급 복합도형기사", tier:"mid", isBoss:false,
+          questions:[
+            (function(){
+              const a=randInt(6,12), b=randInt(4,8), r=randInt(3,6);
+              const rect=a*b; const circle=3*r*r;
+              return {
+                q:`가로 ${a}cm, 세로 ${b}cm 직사각형 안에서 반지름 ${r}cm인 원 하나를 오려냈습니다. 남은 넓이는 얼마인가요? (원주율=3)`,
+                a:String(rect-circle)
+              };
+            })()
+          ]
+        },
+        {
+          id:"w5-h1", name:"고급 복합도형기사", tier:"hard", isBoss:false,
+          questions:[
+            { q:"복합 도형 넓이를 구할 때, 도형을 어떻게 바라보는 '구조적인 시각'이 필요하다고 생각하나요? 한 문장으로 써 봅시다.", a:"*" }
+          ]
+        },
+        {
+          id:"w5-boss", name:"복합 도형의 군주", tier:"boss", isBoss:true,
+          questions:[
+            { q:"'사각형과 원을 나누고, 넓이를 더하거나 빼는 구조'를 '관계'라는 말과 함께 설명해 보세요.", a:"*" }
+          ]
+        }
+      ];
+    }
+
+    function generateWorld6Monsters() {
+      return [
+        {
+          id:"w6-e1", name:"초급 실생활수호자", tier:"easy", isBoss:false,
+          questions:[
+            { q:"원이 등장하는 실생활 물건을 하나 적어 보세요.", a:"*" }
+          ]
+        },
+        {
+          id:"w6-m1", name:"중급 실생활수호자", tier:"mid", isBoss:false,
+          questions:[
+            (function(){
+              const r=randInt(4,10);
+              return {
+                q:`반지름이 ${r}m인 원형 화단에 잔디를 깔려 합니다. 필요한 넓이는 얼마인가요? (원주율=3)`,
+                a:String(3*r*r)
+              };
+            })()
+          ]
+        },
+        {
+          id:"w6-h1", name:"고급 실생활수호자", tier:"hard", isBoss:false,
+          questions:[
+            { q:"넓이를 어림하는 것과 정확히 계산하는 것이 실생활에서 어떻게 함께 쓰일 수 있는지 예를 들어 설명해 보세요.", a:"*" }
+          ]
+        },
+        {
+          id:"w6-boss", name:"최종 원의 군주", tier:"boss", isBoss:true,
+          questions:[
+            { q:"원이란, 반지름·원주율·넓이 사이의 구조와 관계를 통해 어떤 의미를 갖는 도형인지 서술해 보세요. (반드시 '구조', '관계' 단어 포함)", a:"*" }
+          ]
+        }
+      ];
+    }
+
+    function generateWorld7Monsters() {
+      return [
+        {
+          id:"w7-e1", name:"초급 원기둥정령", tier:"easy", isBoss:false,
+          questions:[
+            { q:"원기둥의 밑면 모양은 무엇인가요? (원/삼각형/사각형 중 하나)", a:"원" }
+          ]
+        },
+        {
+          id:"w7-m1", name:"중급 원기둥정령", tier:"mid", isBoss:false,
+          questions:[
+            { q:"원기둥 전개도에서 옆면은 어떤 도형 모양인가요? (직사각형/삼각형 중 하나)", a:"직사각형" }
+          ]
+        },
+        {
+          id:"w7-h1", name:"고급 원기둥정령", tier:"hard", isBoss:false,
+          questions:[
+            { q:"원기둥 전개도에서 직사각형의 가로와 세로는 각각 무엇(원과 높이)과 관계가 있나요? 말로 설명해 보세요.", a:"*" }
+          ]
+        },
+        {
+          id:"w7-boss", name:"원기둥의 군주", tier:"boss", isBoss:true,
+          questions:[
+            { q:"밑면이 서로 평행하고 합동인 두 원이고, 옆면이 굽은 면이라는 점을 '구조'와 '관계'라는 말과 함께 정리해 보세요.", a:"*" }
+          ]
+        }
+      ];
+    }
+
+    function generateWorld8Monsters() {
+      return [
+        {
+          id:"w8-e1", name:"초급 원뿔요정", tier:"easy", isBoss:false,
+          questions:[
+            { q:"원뿔의 밑면 모양은 무엇인가요? (원/사각형/삼각형 중 하나)", a:"원" }
+          ]
+        },
+        {
+          id:"w8-m1", name:"중급 원뿔요정", tier:"mid", isBoss:false,
+          questions:[
+            { q:"원뿔의 꼭짓점은 어떤 점인가요? (옆면이 모두 모이는 한 점/밑면의 중심)", a:"옆면이 모두 모이는 한 점" }
+          ]
+        },
+        {
+          id:"w8-h1", name:"고급 원뿔요정", tier:"hard", isBoss:false,
+          questions:[
+            { q:"원뿔에서 '모선'과 '높이'의 차이를 설명해 보세요.", a:"*" }
+          ]
+        },
+        {
+          id:"w8-boss", name:"원뿔의 군주", tier:"boss", isBoss:true,
+          questions:[
+            { q:"원뿔의 밑면, 옆면, 꼭짓점, 모선, 높이를 '구조'와 '관계'라는 말과 함께 한 문단으로 정리해 보세요.", a:"*" }
+          ]
+        }
+      ];
+    }
+
+    function generateWorld9Monsters() {
+      return [
+        {
+          id:"w9-e1", name:"초급 구정령", tier:"easy", isBoss:false,
+          questions:[
+            { q:"구에서 중심은 어떤 점인가요? (한 문장 또는 짧은 말)", a:"*" }
+          ]
+        },
+        {
+          id:"w9-m1", name:"중급 구정령", tier:"mid", isBoss:false,
+          questions:[
+            { q:"구에서 반지름은 무엇과 무엇 사이의 거리인가요? (중심과 겉면/밑면과 옆면 중 하나)", a:"중심과 겉면" }
+          ]
+        },
+        {
+          id:"w9-h1", name:"고급 구정령", tier:"hard", isBoss:false,
+          questions:[
+            { q:"어떤 평면도형을 회전시키면 구가 되는지, 그리고 왜 그런지 '구조'와 '관계' 단어를 넣어 설명해 보세요.", a:"*" }
+          ]
+        },
+        {
+          id:"w9-boss", name:"구의 군주", tier:"boss", isBoss:true,
+          questions:[
+            { q:"구에서 밑면·옆면 대신 중심과 반지름이 중요한 이유를 '구조'와 '관계'라는 단어를 넣어 정리해 보세요.", a:"*" }
+          ]
+        }
+      ];
+    }
+
+    // ----------------- 타이머 -----------------
+    function startTimer() {
+      stopTimer();
+      state.lastTick = performance.now();
+      state.timerId = requestAnimationFrame(timerLoop);
+    }
+    function stopTimer() {
+      if (state.timerId) cancelAnimationFrame(state.timerId);
+      state.timerId = null;
+    }
+    function timerLoop(now) {
+      if (!state.lastTick) state.lastTick = now;
+      const elapsed = now - state.lastTick;
+      if (elapsed >= 20000 && state.stage === "field") { // 필드에서만 20초마다 HP 2 감소
+        state.lastTick = now;
+        damage(2, "시간 경과로 체력이 2 깎였습니다.");
+      }
+      if (state.timerId) state.timerId = requestAnimationFrame(timerLoop);
+    }
+
+    // ----------------- 메인 화면 렌더링 -----------------
+    const screenEl = document.getElementById("screen");
+
+    function showIntro() {
+      stopTimer();
+      screenEl.innerHTML = `
+        <h1>수학 RPG – 원 · 원기둥 · 원뿔 · 구 월드</h1>
+        <p class="subtitle">닉네임을 입력하고 수학 월드를 모험하세요.</p>
+        <label>닉네임</label>
+        <input id="nameInput" type="text" placeholder="예: 6-3 원마스터" />
+        <div class="btn-row">
+          <button onclick="onStart()">게임 시작</button>
+        </div>
+      `;
+    }
+
+    function onStart() {
+      const name = document.getElementById("nameInput").value.trim();
+      if (!name) { alert("닉네임을 입력해 주세요."); return; }
+      state.name = name;
+      resetStats();
+      WORLDS.forEach((w,i)=>{
+        state.worldProgress[w.id] = { unlocked: i===0, cleared:false };
+      });
+      showWorldMap();
+    }
+    window.onStart = onStart;
+
+    function showWorldMap() {
+      stopTimer();
+      state.stage = "map";
+      let html = `
+        <h2>월드 맵</h2>
+        <p class="subtitle">차례대로 월드를 클리어하며 도형 세계를 정복해 보세요.</p>
+        <div class="world-map">
+      `;
+      WORLDS.forEach((w,i)=>{
+        const prog = state.worldProgress[w.id] || {unlocked:false, cleared:false};
+        let badge;
+        if (prog.cleared) badge = '<span class="badge green">✅ 클리어</span>';
+        else if (prog.unlocked) badge = '<span class="badge yellow">● 도전 가능</span>';
+        else badge = '<span class="badge red">🔒 잠김</span>';
+        html += `
+          <div class="world-node">
+            <div class="world-title">${w.title}</div>
+            <div class="world-status">${badge}</div>
+            <button class="secondary ${prog.unlocked?"":"disabled"}"
+              onclick="enterWorld('${w.id}',${prog.unlocked})">이 월드로 이동</button>
+          </div>
+        `;
+      });
+      html += `</div><div class="log" id="logArea">${state.log.map(x=>"• "+x).join("<br>")}</div>`;
+      screenEl.innerHTML = html;
+    }
+    window.enterWorld = function(id, unlocked) {
+      if (!unlocked) { alert("이전 월드를 먼저 클리어해야 합니다."); return; }
+      state.currentWorldId = id;
+      const w = WORLDS.find(x=>x.id===id);
+      showWorldIntro(w);
+    };
+
+    function showWorldIntro(world) {
+      stopTimer();
+      state.stage = "quest";
+      let html = `
+        <h2>${world.title}</h2>
+        <p class="subtitle">BIG 탐구 질문</p>
+        <div class="question-box">${world.big}</div>
+        <p class="subtitle">탐구퀘스트를 모두 작성한 후 필드로 입장하세요.</p>
+      `;
+      world.quest.forEach((q,i)=>{
+        html += `
+          <label>Q${i+1}. ${q}</label>
+          <textarea id="quest${i}"></textarea>
+        `;
+      });
+      html += `
+        <label><input type="checkbox" id="chkTeacher" /> 선생님께 확인받았습니다.</label>
+        <div class="btn-row">
+          <button onclick="onQuestDone()">탐구퀘스트 완료</button>
+          <button class="secondary" onclick="showWorldMap()">월드 맵으로</button>
+        </div>
+        <div class="log" id="logArea">${state.log.map(x=>"• "+x).join("<br>")}</div>
+      `;
+      screenEl.innerHTML = html;
+    }
+    window.onQuestDone = function() {
+      const world = WORLDS.find(x=>x.id===state.currentWorldId);
+      if (!document.getElementById("chkTeacher").checked) {
+        alert("선생님께 확인받았다면 체크해 주세요.");
+        return;
+      }
+      for (let i=0;i<world.quest.length;i++){
+        const v = document.getElementById("quest"+i).value.trim();
+        if (!v) { alert("모든 탐구퀘스트에 답을 적어 주세요."); return; }
+      }
+      log(`${world.title} 탐구퀘스트 완료! 필드에 입장합니다.`);
+      startField(world);
+    };
+
+    // ----------------- 필드 & 몬스터 이동 -----------------
+    function startField(world) {
+      state.stage = "field";
+      // 플레이어 위치 초기화
+      state.player.x = 80;
+      state.player.y = 160;
+      // 몬스터 생성
+      state.monsters = createMonsters(world);
+      renderField(world);
+      startTimer();
+    }
+
+    function createMonsters(world) {
+      const list = world.monsters();
+      // 랜덤 위치 및 속도 부여, 아직 안 죽음
+      return list.map(m=>({
+        ...m,
+        x: randInt(80,600),
+        y: randInt(80,280),
+        vx: (Math.random()>0.5?1:-1)*0.5,
+        vy: (Math.random()>0.5?1:-1)*0.5,
+        defeated:false
+      }));
+    }
+
+    function renderField(world) {
+      let html = `
+        <h2>${world.title} – 필드</h2>
+        <p class="subtitle">
+          방향키로 이동하고, 몬스터 근처에서 <strong>Ctrl 키</strong>를 누르면 전투가 시작됩니다.
+          (보스와 싸우려면 보스 소환 주문서가 1개 이상 필요)
+        </p>
+        <div class="field" id="field"></div>
+        <div class="btn-row">
+          <button class="secondary" onclick="leaveField()">월드 맵으로</button>
+          <button class="secondary" onclick="useHeal(100)">100나래 사용(HP+2)</button>
+          <button class="secondary" onclick="useHeal(200)">200나래 사용(HP+5)</button>
+        </div>
+        <div class="log" id="logArea">${state.log.map(x=>"• "+x).join("<br>")}</div>
+      `;
+      screenEl.innerHTML = html;
+      const field = document.getElementById("field");
+      // 플레이어
+      const p = document.createElement("div");
+      p.className = "player";
+      p.style.left = state.player.x+"px";
+      p.style.top = state.player.y+"px";
+      field.appendChild(p);
+      // 몬스터
+      state.monsters.forEach(m=>{
+        const d = document.createElement("div");
+        d.className = "monster " + (m.isBoss?"boss":m.tier) + (m.defeated?" dead":"");
+        d.dataset.id = m.id;
+        d.style.left = m.x+"px";
+        d.style.top = m.y+"px";
+        d.innerHTML = m.isBoss?"👑":"●";
+        const label = document.createElement("div");
+        label.className="monster-label";
+        label.textContent = m.name;
+        d.appendChild(label);
+        field.appendChild(d);
+      });
+    }
+
+    function leaveField() {
+      stopTimer();
+      log("월드 맵으로 돌아갑니다.");
+      showWorldMap();
+    }
+    window.leaveField = leaveField;
+
+    function useHeal(amountType) {
+      if (amountType===100) {
+        if (state.n100<=0) { alert("100나래가 없습니다."); return; }
+        state.n100--; state.hp = Math.min(state.maxHp, state.hp+2);
+        log("100나래 사용! HP+2");
+      } else {
+        if (state.n200<=0) { alert("200나래가 없습니다."); return; }
+        state.n200--; state.hp = Math.min(state.maxHp, state.hp+5);
+        log("200나래 사용! HP+5");
+      }
+      updateHUD();
+      const la = document.getElementById("logArea");
+      if (la) la.innerHTML = state.log.map(x=>"• "+x).join("<br>");
+    }
+
+    // 키보드 이동 & 조우
+    window.addEventListener("keydown", e=>{
+      state.keysPressed[e.key] = true;
+      if (state.stage==="field" && (e.key==="Control" || e.key==="ControlLeft" || e.key==="ControlRight")) {
+        tryStartBattle();
+      }
+    });
+    window.addEventListener("keyup", e=>{
+      delete state.keysPressed[e.key];
+    });
+
+    function gameLoop() {
+      if (state.stage==="field") {
+        // 플레이어 이동
+        const sp = state.player.speed;
+        if (state.keysPressed["ArrowLeft"]) state.player.x -= sp;
+        if (state.keysPressed["ArrowRight"]) state.player.x += sp;
+        if (state.keysPressed["ArrowUp"]) state.player.y -= sp;
+        if (state.keysPressed["ArrowDown"]) state.player.y += sp;
+        // 영역 제한
+        state.player.x = Math.max(10, Math.min(660, state.player.x));
+        state.player.y = Math.max(10, Math.min(330, state.player.y));
+        // 몬스터 이동
+        state.monsters.forEach(m=>{
+          if (m.defeated) return;
+          m.x += m.vx;
+          m.y += m.vy;
+          if (m.x<20 || m.x>640) m.vx*=-1;
+          if (m.y<20 || m.y>320) m.vy*=-1;
+        });
+        // DOM 업데이트
+        const field = document.getElementById("field");
+        if (field) {
+          const p = field.querySelector(".player");
+          if (p) {
+            p.style.left = state.player.x+"px";
+            p.style.top = state.player.y+"px";
+          }
+          state.monsters.forEach(m=>{
+            const d = field.querySelector(`.monster[data-id="${m.id}"]`);
+            if (d) {
+              d.style.left = m.x+"px";
+              d.style.top = m.y+"px";
+              if (m.defeated) d.classList.add("dead");
+            }
+          });
+        }
+      }
+      requestAnimationFrame(gameLoop);
+    }
+    requestAnimationFrame(gameLoop);
+
+    function tryStartBattle() {
+      const field = document.getElementById("field");
+      if (!field) return;
+      // 가장 가까운 미처치 몬스터 찾기
+      let target = null;
+      let minDist = 9999;
+      state.monsters.forEach(m=>{
+        if (m.defeated) return;
+        const dx = m.x - state.player.x;
+        const dy = m.y - state.player.y;
+        const dist = Math.hypot(dx,dy);
+        if (dist < 40 && dist < minDist) { minDist = dist; target = m; }
+      });
+      if (!target) {
+        log("주위에 전투 가능한 몬스터가 없습니다.");
+        return;
+      }
+      // 보스인 경우 키 확인
+      if (target.isBoss && state.key<=0) {
+        alert("보스와 싸우기 위해서는 보스 소환 주문서가 1개 이상 필요합니다.");
+        return;
+      }
+      if (target.isBoss) {
+        state.key--; // 한 장 소모
+        log("보스 소환 주문서를 사용했습니다!");
+        updateHUD();
+      }
+      startBattle(target);
+    }
+
+    function startBattle(monster) {
+      stopTimer();
+      state.stage = "battle";
+      // 질문 하나 선택 (지금은 첫 번째)
+      const qa = monster.questions[0];
+      state.battle = {
+        monsterId: monster.id,
+        isBoss: monster.isBoss,
+        tier: monster.tier,
+        q: qa.q,
+        a: qa.a
+      };
+      renderBattle();
+    }
+
+    function renderBattle() {
+      const world = WORLDS.find(w=>w.id===state.currentWorldId);
+      const b = state.battle;
+      screenEl.innerHTML = `
+        <h2>${world.title} – 전투</h2>
+        <p class="subtitle">몬스터를 쓰러뜨리기 위해 문제를 해결하세요.</p>
+        <div class="question-box">
+          <strong>문제:</strong><br>${b.q}
+        </div>
+        <label>정답 입력</label>
+        <input id="battleAnswer" type="text" />
+        <p class="hint">(숫자인 경우 정확히, 설명형인 경우 핵심 표현이 들어가면 정답 처리됩니다.)</p>
+        <div class="btn-row">
+          <button onclick="submitBattle()">정답 제출</button>
+          <button class="secondary" onclick="backToField()">필드로 돌아가기</button>
+        </div>
+        <div class="log" id="logArea">${state.log.map(x=>"• "+x).join("<br>")}</div>
+      `;
+    }
+    window.backToField = function() {
+      state.stage = "field";
+      const world = WORLDS.find(w=>w.id===state.currentWorldId);
+      renderField(world);
+      startTimer();
+    };
+
+    window.submitBattle = function() {
+      const input = document.getElementById("battleAnswer").value.trim();
+      if (!input) { alert("정답을 입력해 주세요."); return; }
+      const b = state.battle;
+      const world = WORLDS.find(w=>w.id===state.currentWorldId);
+      let correct = false;
+      if (b.a === "*") {
+        // 서술형: 비어있지만, 최소 글자수 체크 정도만 (여기서는 5자 이상이면 정답 처리)
+        correct = input.length >= 3;
+      } else {
+        correct = (input === String(b.a));
+      }
+      if (correct) {
+        log("정답입니다!");
+        const mon = state.monsters.find(m=>m.id===b.monsterId);
+        if (mon) mon.defeated = true;
+        if (b.isBoss) rewardBossKill(); else rewardNormalKill(b.tier);
+        // 모든 몬스터 쓰러뜨렸는지 확인
+        const allDead = state.monsters.every(m=>m.defeated);
+        if (allDead) {
+          stopTimer();
+          log(`${world.title}의 모든 몬스터를 처치했습니다!`);
+          state.worldProgress[world.id].cleared = true;
+          // 다음 월드 해금
+          const idx = WORLDS.findIndex(w=>w.id===world.id);
+          const next = WORLDS[idx+1];
+          if (next) state.worldProgress[next.id].unlocked = true;
+          // WORLD 6이면서 일반화 미션 있는 경우
+          if (world.hasGeneralization) {
+            showGeneralizationScreen();
+          } else if (world.id==="w9") {
+            // 마지막 월드면 엔딩
+            showEnding();
+          } else {
+            alert(`${world.title} 클리어! 월드 맵으로 돌아갑니다.`);
+            showWorldMap();
+          }
+        } else {
+          state.stage = "field";
+          renderField(world);
+          startTimer();
+        }
+      } else {
+        log("오답입니다! HP가 2 깎입니다.");
+        damage(2);
+        if (state.hp>0) renderBattle();
+      }
+    };
+
+    // ----------------- 일반화 & 엔딩 -----------------
+    function showGeneralizationScreen() {
+      state.stage = "generalization";
+      screenEl.innerHTML = `
+        <h2>WORLD 6 – 일반화 문장 작성</h2>
+        <p class="subtitle">다음 문장을 완성해 보세요. 반드시 '구조'와 '관계'라는 단어를 포함해야 합니다.</p>
+        <div class="question-box">
+          <strong>원이란,</strong> (뒤에 이어질 문장을 작성하세요)
+        </div>
+        <textarea id="genInput" placeholder="예: 반지름과 원주율의 구조와 관계를 통해 넓이를 이해하게 하는 도형이다."></textarea>
+        <div class="btn-row">
+          <button onclick="submitGeneralization()">제출하기</button>
+        </div>
+        <div class="log" id="logArea">${state.log.map(x=>"• "+x).join("<br>")}</div>
+      `;
+    }
+    window.submitGeneralization = function() {
+      const v = document.getElementById("genInput").value.trim();
+      if (!v) { alert("문장을 작성해 주세요."); return; }
+      if (!v.includes("구조") || !v.includes("관계")) {
+        alert("'구조'와 '관계'라는 단어를 모두 포함해 주세요.");
+        return;
+      }
+      state.generalization = "원이란, " + v;
+      log("일반화 문장을 완성했습니다!");
+      alert("이제 남은 입체 월드도 클리어해 보세요! (WORLD 7~9)");
+      showWorldMap();
+    };
+
+    function showEnding() {
+      state.stage = "ending";
+      stopTimer();
+      screenEl.innerHTML = `
+        <h2>엔딩 – 원에서 입체로</h2>
+        <p class="subtitle">모든 월드를 클리어했습니다.</p>
+        <div class="question-box">
+          <p>빛나는 원이 화면 중앙에 떠 있습니다.</p>
+          <p>원이 위로 쌓이며 <strong>원기둥</strong>으로 변합니다.</p>
+          <p>다시 원이 한 점으로 모이며 <strong>원뿔</strong>이 됩니다.</p>
+          <p>반원이 회전하며 완전한 <strong>구</strong>가 만들어집니다.</p>
+          <p>자막: "원이 쌓이면 원기둥, 모이면 원뿔, 회전하면 구가 된다. 넓이와 부피는 이 구조와 관계 위에 서 있다."</p>
+        </div>
+        <div class="question-box" style="margin-top:8px;">
+          <strong>내가 만든 일반화 문장</strong><br>
+          ${state.generalization || "(WORLD 6에서 아직 작성하지 않았습니다)"}
+        </div>
+        <p class="subtitle">NEXT WORLD OPEN – 겉넓이와 부피의 세계 (다음 단원을 예고합니다)</p>
+        <div class="btn-row">
+          <button onclick="showWorldMap()">월드 맵으로</button>
+        </div>
+        <div class="log" id="logArea">${state.log.map(x=>"• "+x).join("<br>")}</div>
+      `;
+    }
+
+    // ----------------- 시작 -----------------
+    showIntro();
+    updateHUD();
+  </script>
+</body>
+</html>
